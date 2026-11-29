@@ -1,0 +1,3 @@
+# Cloudflare Pages 헤더 — 확장자 없는 OG 이미지에 타입을 붙인다.
+/opengraph-image
+  Content-Type: image/png

@@ -1,0 +1,4 @@
+# Cloudflare Pages 프로젝트 설정 — `npm run deploy` (README 배포 절)
+name = "ai-competency-games"
+pages_build_output_dir = "out"
+compatibility_date = "2026-11-01"

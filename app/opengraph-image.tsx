@@ -4,6 +4,8 @@ import { SITE_NAME, SITE_URL } from "@/lib/site";
 export const alt = "역검 무제한 연습하기 — AI 역량검사 전략게임 연습장";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+// 정적 export(output: "export") — 빌드 시 한 번 렌더한다.
+export const dynamic = "force-static";
 
 // satori 는 한글 글리프 렌더에 폰트 데이터가 필요하다. 정적 Gothic A1 을 빌드 시 가져온다.
 // 네트워크 실패 시 null 을 반환해 빌드가 깨지지 않도록 한다(폴백: 기본 폰트).

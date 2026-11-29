@@ -39,28 +39,50 @@ lib/storage.ts        # localStorage 기록 (yga:<slug>)
 components/game-shell.tsx  # 공략 가이드 → 게임 → 결과 공통 셸
 components/game-ui.tsx     # HUD·라운드 안내·타이머 등 공용 게임 UI
 app/games/<slug>/     # 게임별 page.tsx + game.tsx
+lib/house-ad-server.ts     # 하우스 배너 서버 처리 (Request/Response)
+functions/api/        # Cloudflare Pages Functions (/api/house-ad·/api/ad-event)
 ```
 
 새 게임 추가: `lib/games.ts` 에 메타데이터 추가 → `app/games/<slug>/` 에
 `page.tsx`(GameShell 래핑) + `game.tsx`(클라이언트 게임, `useGameShell().finish()` 호출) 작성.
 
-## 배포 (Vercel)
+## 배포 (Cloudflare Pages)
+
+2026-11 Vercel 차단(402) 뒤 Cloudflare Pages 로 옮겼다 (결정 D-239: 정적은 Pages, 서버가 필요하면 hp-server).
+정적 export(`output: "export"` → `out/`) + Pages Functions(`functions/api/*`) 구성이라 서버가 따로 없다.
 
 ```bash
-npx vercel        # 프리뷰
-npx vercel --prod # 프로덕션
+npm run preview   # 빌드 후 wrangler pages dev — 정적 + /api/* 를 로컬에서 함께 확인
+npm run deploy    # 빌드 후 wrangler pages deploy --branch main (프로덕션)
 ```
 
-DB 없음. 빌드 명령 기본값(`next build`) 그대로 사용.
+- Pages 프로젝트: `ai-competency-games` (`wrangler.toml`), 프로덕션 브랜치 `main`
+- 도메인: `www.ai-interview-games.com`·`ai-interview-games.com` 을 프로젝트 Custom domains 에 붙이고,
+  클라우드플레어 DNS 에 둘 다 `CNAME → ai-competency-games.pages.dev` (프록시 켬)
+- 인증: `wrangler login`, 또는 `CLOUDFLARE_API_TOKEN`(Account › Cloudflare Pages: Edit) 환경변수
+- wrangler 는 4.45.0 고정 — 그 뒤 버전은 Node 22.12+ 가 필요하다
+- `npm run dev`(next dev)에는 `/api/*` 가 없다 — 배너는 안 뜨고 나머지는 정상. 배너까지 보려면 `npm run preview`
 
-하우스 배너(결과 화면 광고)용 서버 전용 환경변수 — 비어 있으면 배너가 안 뜰 뿐 사이트는 정상 동작:
+처음 한 번만:
+
+```bash
+npx wrangler pages project create ai-competency-games --production-branch main
+npx wrangler pages secret put PLATFORM_URL --project-name ai-competency-games
+npx wrangler pages secret put PLATFORM_KEY --project-name ai-competency-games
+```
+
+하우스 배너(결과 화면 광고)용 서버 전용 환경변수(Pages secret) — 비어 있으면 배너가 안 뜰 뿐 사이트는 정상 동작:
 
 | 변수 | 설명 |
 |---|---|
 | `PLATFORM_URL` | 개인 플랫폼 API 베이스 URL (`/v1/ads/yeokgeom-result`, `/v1/events`) |
 | `PLATFORM_KEY` | 플랫폼 서비스 키 (Bearer). 서버 전용 — `NEXT_PUBLIC_` 금지 |
 
-서버 라우트: `GET /api/house-ad` (캠페인 목록, 5분 캐시) · `POST /api/ad-event` (노출·클릭 중계).
+서버 라우트(Pages Functions, 로직은 `lib/house-ad-server.ts`):
+`GET /api/house-ad` (캠페인 목록, 엣지 캐시 5분) · `POST /api/ad-event` (노출·클릭 중계).
+
+정적 export 라 `app/` 에서 쓸 수 없는 것: 요청을 읽는 Route Handler·Server Action·rewrites/redirects/headers·ISR.
+서버 처리가 필요하면 `functions/` 에 Pages Function 으로 둔다. 헤더는 `public/_headers`.
 
 ## 면책
 

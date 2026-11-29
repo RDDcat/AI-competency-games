@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "preview": "next build && wrangler pages dev",
+    "deploy": "next build && wrangler pages deploy --branch main",
     "lint": "eslint",
     "test": "vitest run"
   },
@@ -23,6 +24,7 @@
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "wrangler": "4.45.0"
   }
 }
