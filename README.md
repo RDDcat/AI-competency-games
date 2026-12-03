@@ -49,21 +49,32 @@ functions/api/        # Cloudflare Pages Functions (/api/house-ad·/api/ad-event
 ## 배포 (Cloudflare Pages)
 
 2026-11 Vercel 차단(402) 뒤 Cloudflare Pages 로 옮겼다 (결정 D-239: 정적은 Pages, 서버가 필요하면 hp-server).
-정적 export(`output: "export"` → `out/`) + Pages Functions(`functions/api/*`) 구성이라 서버가 따로 없다.
+정적 export(`output: "export"` → `out/`) + Pages Functions(`functions/api/*`) 구성이라 서버가 따로 없다
+— `/api/*` 두 개는 요청 중계뿐이라 hp-server 까지 갈 필요가 없다. 2026-12-03 첫 배포·도메인 연결.
+
+캐슬 PC 에서는 `wrangler login` 대신 토큰으로 돌린다 (D-241, 토큰은 `~/.secrets/cloudflare.env`):
+
+```bash
+npm run build
+python C:/GIT/castle/scripts/cf-wrangler.py pages deploy --branch main   # 프로덕션 배포 (wrangler.toml 의 out/ + functions/)
+```
+
+토큰이 환경변수에 있으면 npm 스크립트로도 된다:
 
 ```bash
 npm run preview   # 빌드 후 wrangler pages dev — 정적 + /api/* 를 로컬에서 함께 확인
 npm run deploy    # 빌드 후 wrangler pages deploy --branch main (프로덕션)
 ```
 
-- Pages 프로젝트: `ai-competency-games` (`wrangler.toml`), 프로덕션 브랜치 `main`
-- 도메인: `www.ai-interview-games.com`·`ai-interview-games.com` 을 프로젝트 Custom domains 에 붙이고,
-  클라우드플레어 DNS 에 둘 다 `CNAME → ai-competency-games.pages.dev` (프록시 켬)
-- 인증: `wrangler login`, 또는 `CLOUDFLARE_API_TOKEN`(Account › Cloudflare Pages: Edit) 환경변수
-- wrangler 는 4.45.0 고정 — 그 뒤 버전은 Node 22.12+ 가 필요하다
+- Pages 프로젝트: `ai-competency-games` (`wrangler.toml`), 프로덕션 브랜치 `main`, 기본 주소 `ai-competency-games.pages.dev`
+- 도메인: `www.ai-interview-games.com`·`ai-interview-games.com` 을 프로젝트 Custom domains 에 붙였고,
+  클라우드플레어 DNS(존 `ai-interview-games.com`)에 둘 다 `CNAME → ai-competency-games.pages.dev` (프록시 켬, 루트는 CNAME 평탄화).
+  DNS 는 `python C:/GIT/castle/scripts/cf-dns.py list|upsert ai-interview-games.com ...` 로 본다·바꾼다
+- 인증: `CLOUDFLARE_API_TOKEN`(Account › Cloudflare Pages: Edit) + `CLOUDFLARE_ACCOUNT_ID` 환경변수, 또는 `wrangler login`
+- 저장소의 wrangler 는 4.45.0 고정 — 그 뒤 버전은 Node 22.12+ 가 필요하다 (`cf-wrangler.py` 는 포터블 Node 24 로 최신 wrangler 를 쓴다)
 - `npm run dev`(next dev)에는 `/api/*` 가 없다 — 배너는 안 뜨고 나머지는 정상. 배너까지 보려면 `npm run preview`
 
-처음 한 번만:
+처음 한 번만 (프로젝트 생성은 끝났다 — 새 계정으로 옮길 때만):
 
 ```bash
 npx wrangler pages project create ai-competency-games --production-branch main
@@ -71,7 +82,8 @@ npx wrangler pages secret put PLATFORM_URL --project-name ai-competency-games
 npx wrangler pages secret put PLATFORM_KEY --project-name ai-competency-games
 ```
 
-하우스 배너(결과 화면 광고)용 서버 전용 환경변수(Pages secret) — 비어 있으면 배너가 안 뜰 뿐 사이트는 정상 동작:
+하우스 배너(결과 화면 광고)용 서버 전용 환경변수(Pages secret) — 비어 있으면 배너가 안 뜰 뿐 사이트는 정상 동작
+(2026-12-03 이전 때는 값이 없어 넣지 않았다 — Pages 환경변수는 다음 배포부터 반영되니 넣은 뒤 한 번 다시 배포한다):
 
 | 변수 | 설명 |
 |---|---|
